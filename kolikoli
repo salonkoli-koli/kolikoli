@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Koli Koli - Control Zona Infantil</title>
+<style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f0f4f8; }
+    h1 { text-align: center; color: #2b4c7e; }
+    .contenedor { max-width: 900px; margin: auto; }
+    .formulario, .historial, .juego { background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0px 3px 6px rgba(0,0,0,0.1);}
+    label { margin-right: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background: #e3eaf2; }
+    button { padding: 6px 12px; cursor: pointer; background: #2b4c7e; color: white; border: none; border-radius: 5px; }
+    button:hover { background: #1f3558; }
+    .alerta { background-color: red; color: white; padding: 10px; border-radius: 5px; display: none; text-align: center; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="contenedor">
+    <h1>🎠 Koli Koli - Control de Tiempo</h1>
+
+    <div class="formulario">
+        <h2>Registrar Niño</h2>
+        <label>Nombre: <input type="text" id="nombre"></label>
+        <label>Tiempo:
+            <select id="tiempo">
+                <option value="30">30 min</option>
+                <option value="60">1 hora</option>
+            </select>
+        </label>
+        <button onclick="agregarNino()">Agregar</button>
+    </div>
+
+    <div class="alerta" id="alerta"></div>
+
+    <div class="juego">
+        <h2>Niños en Juego</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tiempo Restante</th>
+                    <th>Costo Estimado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="tablaActual"></tbody>
+        </table>
+    </div>
+
+    <div class="historial">
+        <h2>Historial</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tiempo Jugado</th>
+                    <th>Costo</th>
+                </tr>
+            </thead>
+            <tbody id="tablaHistorial"></tbody>
+        </table>
+    </div>
+</div>
+
+<audio id="sonidoAlarma" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+<script>
+let enJuego = JSON.parse(localStorage.getItem("enJuego")) || [];
+let historial = JSON.parse(localStorage.getItem("historial")) || [];
+
+function guardarDatos() {
+    localStorage.setItem("enJuego", JSON.stringify(enJuego));
+    localStorage.setItem("historial", JSON.stringify(historial));
+}
+
+function agregarNino() {
+    const nombre = document.getElementById('nombre').value.trim();
+    const tiempo = parseInt(document.getElementById('tiempo').value);
+
+    if (!nombre) {
+        alert("Por favor escribe un nombre");
+        return;
+    }
+
+    const inicio = Date.now();
+    const fin = inicio + tiempo * 60 * 1000;
+
+    enJuego.push({ nombre, tiempo, inicio, fin });
+    guardarDatos();
+    document.getElementById('nombre').value = '';
+    actualizarTabla();
+}
+
+function actualizarTabla() {
+    const tabla = document.getElementById('tablaActual');
+    tabla.innerHTML = '';
+
+    const ahora = Date.now();
+
+    enJuego.forEach((nino, index) => {
+        const restanteMs = nino.fin - ahora;
+        let minutos = Math.floor(restanteMs / 60000);
+        let segundos = Math.floor((restanteMs % 60000) / 1000);
+
+        if (restanteMs <= 0) {
+            minutos = 0; segundos = 0;
+            mostrarAlerta(⏰ ¡Se acabó el tiempo de ${nino.nombre}!);
+            document.getElementById('sonidoAlarma').play();
+            finalizarNino(index, nino.tiempo * 60);
+            return;
+        }
+
+        const tiempoJugado = (ahora - nino.inicio) / 6
